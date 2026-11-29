@@ -3,11 +3,16 @@
 | Field | Value |
 |---|---|
 | Status | Draft |
-| Spec version | 0.2.0 |
+| Spec version | 0.3.0 |
 | Date | 2026-11-21 |
 | AI assistance | Drafted and edited with AI tools; human review in progress (see [README](https://github.com/adversitydotdev/ogrl-rfcs#ai-assistance)) |
 
 ## Changelog
+
+### 0.3.0 (unreleased)
+
+- Made `system.parties[].authorization.expires` optional (absent means no fixed expiry) and added optional `review_by` for the next mandatory authorization status re-check.
+- Defined authorization alerts in [Section 8](#8-computed-status) with the same 30-day horizon as exception and evidence alerts; alerts never change computed status.
 
 ### 0.2.0 (2026-11-21)
 
@@ -106,7 +111,7 @@ Every OGRL object carries a shared envelope:
 |---|---|---|
 | `type` | Yes | One of the closed set of object types defined in [Section 7](#7-types). |
 | `id` | Yes | Globally unique identifier (see [Section 6.3](#63-identifiers)). |
-| `spec_version` | Yes | OGRL specification version. This RFC defines `0.2.0`. |
+| `spec_version` | Yes | OGRL specification version. This RFC defines `0.3.0`. |
 | `created` | Yes | UTC timestamp when this ID was originally minted. Immutable. |
 | `modified` | Yes | UTC timestamp when the producer last altered any field. Each revision uses the same `id` with a strictly later `modified` (using fractional seconds if multiple writes occur within the same second). |
 | `name` | Yes, except `mapping`, `mapping_review`, `implementation`, `result`, and `exception` | Human-readable title. The five excepted types are naturally identified by their references, though they may still include a `name`. |
@@ -117,7 +122,7 @@ Every OGRL object carries a shared envelope:
 | `extensions` | No | Map of vendor or organization extension objects keyed by the owner's domain name. |
 | `lang` | No | BCP 47 language tag. Defaults to `en`. |
 
-**Versioning rules.** `spec_version` tracks the OGRL language specification, whereas a bundle's `version` tracks a content release of a library or provider catalog; the two evolve independently. Every graph object within a single bundle must share the same `spec_version` (mixing language versions in one bundle is out of scope for `0.2.0`).
+**Versioning rules.** `spec_version` tracks the OGRL language specification, whereas a bundle's `version` tracks a content release of a library or provider catalog; the two evolve independently. Every graph object within a single bundle must share the same `spec_version` (mixing language versions in one bundle is out of scope for `0.3.0`).
 
 The `bundle` manifest in [Section 6.5](#65-bundles) is not itself a graph node: it uses `type: bundle`, which is outside the closed object-type set in [Section 7](#7-types). Objects discovered inside or listed under a bundle must each use a type from that set.
 
@@ -878,12 +883,12 @@ parties:
     authorization:
       identifier: FedRAMP-Moderate-123456
       authorized: 2024-06-01
-      expires: 2027-06-01
+      review_by: 2026-06-01
 ```
 
 `information_types` provides the FIPS 199 / federal SSP categorization for data handled by the system, pairing confidentiality, integrity, and availability impact levels (`low`, `moderate`, or `high`) with the subset of `system.component_refs` that store or process that data.
 
-The optional `authorization` block is permitted only on entries in `parties` with `role: subservice` and records a leveraged authorization (such as a FedRAMP package ID plus its `authorized` and `expires` calendar dates). `identifier` is the external authorization identifier, not an OGRL object ID.
+The optional `authorization` block is permitted only on entries in `parties` with `role: subservice` and records a leveraged authorization (such as a FedRAMP package ID and its `authorized` calendar date). `identifier` is the external authorization identifier, not an OGRL object ID. `expires` is an optional fixed authorization expiry calendar date; when absent, the authorization has no fixed expiry. `review_by` is an optional calendar date for the next time the organization must re-check the authorization's status.
 
 ### 7.10 `program`
 
@@ -1210,7 +1215,7 @@ A valid OGRL bundle must satisfy all of the following structural invariants:
 - Organization-authored implementations with `responsibility: subservice` must set `subservice_ref`. Provider rows may omit it.
 - Uniqueness of active implementations: at most one non-revoked implementation may exist per `(system, control)` with no `component_ref`, per `(component, control)` with no `system_ref`, and per `(system, component, control)`.
 - Every `component_ref` inside `system.information_types[].component_refs` must appear in that system's `component_refs`.
-- `authorization` is permitted only on a `system.parties[]` entry with `role: subservice`, and requires `identifier`, `authorized`, and `expires`.
+- `authorization` is permitted only on a `system.parties[]` entry with `role: subservice`, requires `identifier` and `authorized`, and may include `expires` and `review_by`.
 - `program` references exactly one `system` and one `baseline`.
 - `baseline.extends_ref` must reference a baseline that does not itself set `extends_ref`.
 - Every entry in `baseline.requirement_refs` must be a bare requirement ID (no fragment), must not be `withdrawn`, and its `framework_ref` must appear in that baseline's `framework_refs`.
@@ -1243,6 +1248,14 @@ Status is always evaluated for a single `program` at a specific RFC 3339 instant
 - **The baseline** refers to the program's **effective baseline** after resolving `extends_ref` ([Section 7.5](#75-baseline)).
 
 None of the derived labels (`met`, `waived`, `out-of-scope`, `gap`, `unmapped`, `contribution`, `covered`) are persisted in bundle objects; every conforming tool computes them identically from the graph.
+
+#### Alerts
+
+Exception, evidence, and leveraged-authorization alerts share a **30-day alert horizon**: a normative forward window of 30 UTC calendar days beginning on the evaluation date. A conforming implementation may surface alerts independently of status computation; alerts never change computed status.
+
+- **Exception alerts** fire when an active `exception`'s `expires` date falls within the horizon or has passed.
+- **Evidence alerts** fire when evidence with a `valid_until` date falls within the horizon or has passed.
+- **Authorization alerts** fire when a `system.parties[]` entry's `authorization` has `review_by` or `expires` within the horizon or already passed. An overdue authorization alert continues until the author updates the authorization block (for example by advancing `review_by` after a successful re-check). Setting only `expires` in the past does not by itself change any computed status.
 
 <!-- figure: status-flow -->
 
