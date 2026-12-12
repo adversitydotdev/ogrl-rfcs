@@ -13,6 +13,7 @@
 ### Unreleased
 
 - §9: Document SSP `control-origination` mapping for organization-authored implementations; provider-bundle import mapping in §7 is unchanged.
+- §8, §8.1: Document the `{type}/{remainder}.body` beside-file convention for portable policy and procedure bytes and store-URI retention on export.
 
 ### 0.1.1 (2026-11-21)
 
@@ -231,7 +232,7 @@ On a recurring schedule, the platform writes a snapshot of the organization's cu
 
 Each snapshot includes:
 
-- Every organization-owned object listed in [Section 4](#4-organization-database), including `mapping_review` objects, plus policy and procedure document bodies beside their metadata objects.
+- Every organization-owned object listed in [Section 4](#4-organization-database), including `mapping_review` objects, plus policy and procedure document bodies as `{type}/{remainder}.body` files beside their metadata objects ([Portable document bodies](#portable-document-bodies) below).
 - A bundle manifest pinning the active library version/commit and every imported provider bundle (the library's own object files are *not* duplicated here; they remain in the OGRL repository).
 - A read-only copy of each imported provider projection under `provider/{bundle-remainder}/`, overwritten from the pin on every export.
 
@@ -255,6 +256,10 @@ providers:
 
 Files follow RFC 0001's `{type}/{remainder}.yaml` convention and are serialized in deterministic canonical key order so diffs reflect genuine object changes rather than formatting churn.
 
+#### Portable document bodies
+
+For each `policy` or `procedure` whose document bytes live in object storage, the export job writes the bytes to `{type}/{remainder}.body` beside `{type}/{remainder}.yaml`, using the same remainder as the object's conventional metadata path. The object's `resource.uri` may remain a store URI (for example `s3://...`) that identifies the live deployment; the `.body` file is the portable copy inside the snapshot. Consumers reading a snapshot (including restore) resolve document bytes by preferring the beside file when it exists, then falling back to `resource.uri` under the bundle-root rules in [RFC 0001 §7.14](0001-object-model.md#714-evidence), [§7.15](0001-object-model.md#715-policy), and [§7.16](0001-object-model.md#716-procedure).
+
 **One-way push semantics.** The export job commits only when the tree actually changed and pushes to the configured remote without pulling, merging, or rebasing. If the remote contains commits the job did not produce, export halts and alerts operators that the repository has diverged; the platform never reads edits back from Git. Unowned files in the repository (such as a `README.md`) are left untouched, while hand edits to owned object files are overwritten on the next clean export.
 
 Evidence blobs are never committed to Git—only their metadata objects with `resource.uri` and `resource.digest` appear in the snapshot so consumers can fetch and hash-verify blobs from object storage.
@@ -276,7 +281,7 @@ Restore is a bootstrap operation, never a recurring sync: if the target database
 
 **History limits.** Because snapshots store current objects rather than full database revision logs, revision history begins anew at the restore timestamp (attributed to whoever ran the restore). Queries for compliance status at an `at` timestamp predating the restore are refused rather than inaccurately computed against post-restore state; organizations needing historical audit playback retain database backups alongside Git snapshots.
 
-**Artifact blobs.** After objects are persisted, restore resolves each `resource.uri`—reading relative paths from the snapshot and fetching absolute URIs—verifying digests and copying matching bytes into the new deployment's object storage. Missing or mismatched evidence blobs are retained and reported as incomplete under RFC 0001 (excluded from status until supplied). Policy and procedure bodies follow the same rule, which is why the export job writes them into the snapshot alongside their objects.
+**Artifact blobs.** After objects are persisted, restore resolves each `resource.uri`—reading relative paths from the snapshot and fetching absolute URIs—verifying digests and copying matching bytes into the new deployment's object storage. Missing or mismatched evidence blobs are retained and reported as incomplete under RFC 0001 (excluded from status until supplied). For `policy` and `procedure` objects, restore reads document bytes from `{type}/{remainder}.body` when that file is present in the snapshot ([Portable document bodies](#portable-document-bodies) above); otherwise it follows `resource.uri` as for other artifact types.
 
 **Round-trip guarantee.** Restoring a snapshot into an empty database and immediately exporting it again must yield byte-identical canonical objects. Passing this round-trip check is the conformance bar for claiming true program portability.
 

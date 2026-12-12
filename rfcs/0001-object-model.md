@@ -16,6 +16,7 @@
 - §6.2, §7.11: Document the `description` convention for tying `external_references` on `implementation` objects to the claim each citation supports (`supports:` / `provenance:` prefixes).
 - §7.11: Add a CMMC, FedRAMP CRM, and SOC 2 callout mapping their responsibility wording to OGRL `responsibility` on `origin: organization` rows.
 - §13: Record the decision on open question 3 (`customer` / `subservice` remain `out-of-scope`; enum rename parked in adversitydotdev/ogrl-rfcs#20).
+- §7.15, §7.16: State bundle-root `resource.uri` rules and non-portable `..` segments; §7.15 clarifies draft digest and template re-pin semantics.
 
 ### 0.2.0 (2026-11-21)
 
@@ -1095,7 +1096,9 @@ resource:
     value: 0000000000000000000000000000000000000000000000000000000000000000
 ```
 
-A policy with `status: adopted` must include `resource.digest`, `adopted`, and `owner_ref`. An optional `reviewed` calendar date tracks the most recent review; the next review falls due one `review_interval` after `reviewed` (or after `adopted` if not yet reviewed). Workforce policy acknowledgment is tracked as a `result` against the relevant acknowledgment control, not as a roster embedded on the policy object.
+`resource.uri` may be either an absolute URI or a path relative to the bundle root, as in [Section 7.14](#714-evidence). A relative URI whose `..` segments resolve outside the bundle root is not portable: conforming readers must not load bytes outside the root, and linters should warn (without failing validation) when a relative URI escapes the root.
+
+A policy with `status: adopted` must include `resource.digest`, `adopted`, and `owner_ref`. On `status: draft`, `resource.digest` is optional; when present, it pins the document bytes as authored (including template source in a template bundle). Tools that render a policy from a template must compute a new digest over the rendered bytes before adoption. An optional `reviewed` calendar date tracks the most recent review; the next review falls due one `review_interval` after `reviewed` (or after `adopted` if not yet reviewed). Workforce policy acknowledgment is tracked as a `result` against the relevant acknowledgment control, not as a roster embedded on the policy object.
 
 ### 7.16 `procedure`
 
@@ -1121,6 +1124,8 @@ resource:
     algorithm: sha-256
     value: 0000000000000000000000000000000000000000000000000000000000000000
 ```
+
+`resource.uri` may be either an absolute URI or a path relative to the bundle root, as in [Section 7.14](#714-evidence). A relative URI whose `..` segments resolve outside the bundle root is not portable: conforming readers must not load bytes outside the root, and linters should warn (without failing validation) when a relative URI escapes the root.
 
 ### 7.17 `risk`
 
