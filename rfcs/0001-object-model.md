@@ -13,6 +13,7 @@
 
 - Made `system.parties[].authorization.expires` optional (absent means no fixed expiry) and added optional `review_by` for the next mandatory authorization status re-check.
 - Defined authorization alerts in [Section 8](#8-computed-status) with the same 30-day horizon as exception and evidence alerts; alerts never change computed status.
+- §6.2, §7.11: Document the `description` convention for tying `external_references` on `implementation` objects to the claim each citation supports (`supports:` / `provenance:` prefixes).
 - §7.11: Add a CMMC, FedRAMP CRM, and SOC 2 callout mapping their responsibility wording to OGRL `responsibility` on `origin: organization` rows.
 - §13: Record the decision on open question 3 (`customer` / `subservice` remain `out-of-scope`; enum rename parked in adversitydotdev/ogrl-rfcs#20).
 
@@ -120,9 +121,11 @@ Every OGRL object carries a shared envelope:
 | `revoked` | No | Defaults to `false`. Once revoked, an ID is never reused. |
 | `created_by_ref` | No | `party` ID of the producer that authored the object. |
 | `tags` | No | List of free-form string tags. |
-| `external_references` | No | Citations; each entry may carry `source`, `url`, and `description`. |
+| `external_references` | No | Citations; each entry may carry `source`, `url`, and `description`. On `implementation` objects, `description` identifies the claim the citation supports (see below). |
 | `extensions` | No | Map of vendor or organization extension objects keyed by the owner's domain name. |
 | `lang` | No | BCP 47 language tag. Defaults to `en`. |
+
+On `implementation` objects, each `external_references` entry should state in `description` what claim that citation supports, using a free-text convention rather than new schema fields or inline markers. Prefix entries that support a specific implementation claim with `supports:` (for example, `supports: Google is responsible for 3.3.4 (guide p.89)`). Prefix bundle-level provenance, help-center links, or other citations that do not support a single claim with `provenance:`. Reviewers and renderers use these prefixes to relate citations to narrative and responsibility statements; other object types may use plain citation text in `description`.
 
 **Versioning rules.** `spec_version` tracks the OGRL language specification, whereas a bundle's `version` tracks a content release of a library or provider catalog; the two evolve independently. Every graph object within a single bundle must share the same `spec_version` (mixing language versions in one bundle is out of scope for `0.3.0`).
 
@@ -940,6 +943,12 @@ narrative: >
   Every employee has one IdP account. Service accounts are created
   in AWS IAM and owned by the platform team. Shared accounts are
   listed in the security register and reviewed quarterly.
+external_references:
+  - source: Security register
+    description: supports Shared accounts are listed and reviewed quarterly (register p. 12)
+  - source: AWS
+    url: https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials.html
+    description: provenance IAM user guide linked for service-account narrative
 ```
 
 **Responsibility and origin.** `responsibility` is always written from the perspective of the object's author, identified by `origin` (`organization` by default, or `provider` for rows imported from a vendor's provider bundle):
