@@ -10,6 +10,10 @@
 
 ## Changelog
 
+### Unreleased
+
+- §9: Document SSP `control-origination` mapping for organization-authored implementations; provider-bundle import mapping in §7 is unchanged.
+
 ### 0.1.1 (2026-11-21)
 
 - Refresh §10 tooling inventory to point at current [`ogrl-rs`](https://github.com/adversitydotdev/ogrl-rs/releases) and [`ogrl-library`](https://github.com/adversitydotdev/ogrl-library/tags) release tags and describe published frameworks and CMMC baselines at a high level.
@@ -310,8 +314,17 @@ Like Git snapshots, OSCAL packages are strictly read-only renders—editing expo
 
   - Requirement `remarks` capture each contributing implementation's parameter-resolved control statement, narrative, mapping relationship, organizational `mapping_review` status, any active exception's justification and expiry, and citations to relevant findings (findings alone do not alter `implementation-status`).
   - Resolved NIST organization-defined parameters (implementation override → baseline literal → `parameter_map`) emit `set-parameter` entries; unbound parameters remain unset rather than fabricated, while the resolved OGRL control statement still appears in `remarks`.
+  - For each organization-authored implementation (`origin: organization`) that projects into the SSP, `responsibility` maps to one or more `control-origination` props. The import table in [Section 7](#7-provider-bundles) covers the provider direction only; organization export uses the table below. OSCAL 1.2.3 allows `inherited` and `customer-configured` in the NIST OSCAL namespace (`http://csrc.nist.gov/ns/oscal`); FedRAMP SSP packages also use `sp-system` and `shared` in the FedRAMP OSCAL namespace (`http://fedramp.gov/ns/oscal`).
+
+| Organization `responsibility` | OSCAL `control-origination` `@value` | OSCAL namespace |
+|---|---|---|
+| `provider` | `sp-system` | `http://fedramp.gov/ns/oscal` |
+| `shared` | `shared` | `http://fedramp.gov/ns/oscal` |
+| `subservice` | `inherited` | `http://csrc.nist.gov/ns/oscal` |
+| `customer` | `customer-configured` | `http://csrc.nist.gov/ns/oscal` |
+
 - **Mapping collection:** Emits one OSCAL mapping per library mapping targeting the chosen framework (`source`: OGRL control ID; `target`: OSCAL control ID plus optional `statement-id`), preserving `relationship`, `rationale`, `confidence`, and recording `review_status`, any organizational `mapping_review`, and `parameter_map` as OSCAL props, with provenance pinned to the library revision.
-- **Component definition:** Covers `system.component_refs` using only generic component implementations (`component_ref` set, no `system_ref`), including imported provider rows. System-specific overrides stay in the SSP so the component definition remains portable across systems. `responsibility` maps to `control-origination` per [Section 7](#7-provider-bundles).
+- **Component definition:** Covers `system.component_refs` using only generic component implementations (`component_ref` set, no `system_ref`), including imported provider rows. System-specific overrides stay in the SSP so the component definition remains portable across systems. Provider `responsibility` maps to component-definition `control-origination` per the import table in [Section 7](#7-provider-bundles); organization rows use the SSP table above.
 - **Assessment results:** Projects each system `finding` targeting the chosen framework onto an OSCAL finding (`satisfied` / `not-satisfied`), selecting the target OSCAL objective via `#obj.`, writing `narrative` as the observation, listing `evidence_refs` in back-matter by URI and SHA-256 digest, and carrying linked risks with their likelihood, impact, and treatment.
 - **POA&M:** Emits one item per open risk that carries at least one milestone and references an in-scope control (using `milestones` as the schedule, closed by `done`), per open exception on an in-scope implementation (with justification and `expires`), and per `not-satisfied` finding in force (omitting findings superseded by a later `satisfied` finding, and linking `risk_ref` when present).
 

@@ -13,6 +13,8 @@
 
 - Made `system.parties[].authorization.expires` optional (absent means no fixed expiry) and added optional `review_by` for the next mandatory authorization status re-check.
 - Defined authorization alerts in [Section 8](#8-computed-status) with the same 30-day horizon as exception and evidence alerts; alerts never change computed status.
+- §7.11: Add a CMMC, FedRAMP CRM, and SOC 2 callout mapping their responsibility wording to OGRL `responsibility` on `origin: organization` rows.
+- §13: Record the decision on open question 3 (`customer` / `subservice` remain `out-of-scope`; enum rename parked in adversitydotdev/ogrl-rfcs#20).
 
 ### 0.2.0 (2026-11-21)
 
@@ -949,6 +951,8 @@ narrative: >
 | `customer` | The organization's downstream customers are responsible for the control. | The importing organization is solely responsible for implementing the control. |
 | `subservice` | An upstream subservice party (`subservice_ref`) implements the control. | A subservice party relied on by the provider implements the control. |
 
+> **CMMC, FedRAMP CRM, and SOC 2 readers.** OGRL `responsibility` is written from the author's seat (`origin`), not from a cloud customer's seat. On your organization-authored rows, their matrix word *customer* (meaning you implement the practice yourself) is OGRL `provider`, not `customer`. Their *inherited* is satisfied by an imported `origin: provider` row, or by your `subservice` row with `subservice_ref` pointing at the leveraged party. OGRL `customer` on an organization row names your own downstream customers, and [Section 8](#8-computed-status) evaluates those rows as `out-of-scope` together with organization `subservice` rows (see the `out-of-scope` rule in §8).
+
 `customer` and `subservice` express SOC 2 complementary user-entity / subservice controls and CMMC shared-responsibility matrices. On an `origin: organization` implementation, whenever `responsibility` is `subservice`, `subservice_ref` must identify that party; provider-authored rows may omit `subservice_ref` when the subservice is implicit in the published bundle.
 
 An organization never edits an imported `origin: provider` row directly; to fulfill its half of a shared control or override an inherited statement, it authors a separate `origin: organization` implementation.
@@ -1463,7 +1467,7 @@ The body of this RFC fixes a concrete default for each item below so the model i
 
 1. **Derived mapping IDs (resolved):** Standard-library mappings use readable derived IDs per [Section 6.3](#63-identifiers) (`_to_` and `_part_` joins, preserving dots in SOC 2 and other upstream identifiers). The library is migrating legacy `-to-` filenames to this form; opaque UUIDs remain available for organization-authored mappings.
 2. **Risk matrix calibration:** The 5×5 scoring anchors and severity bands (`low` through `critical`) in [Section 7.17](#717-risk) provide cross-register consistency, but should be validated with practitioners who run enterprise risk committees.
-3. **In-scope responsibilities:** Organization-authored `customer` and `subservice` implementations currently resolve to `out-of-scope` because the work is not the organization's to test. Alternatives include introducing a fifth carved-out state distinct from `not-applicable`, or letting a program specify `in_scope_responsibilities` if it wants organization-authored `shared` controls to remain unmet until both halves pass tests.
+3. **In-scope responsibilities (decided, adversitydotdev/ogrl-rfcs#6):** Organization-authored `customer` and `subservice` implementations continue to resolve to `out-of-scope` because the work is not the organization's to test. The spec keeps today's enum values for now and addresses confusion with prose (§7.11 callout), lint warnings, and eval summary reasons in `ogrl-rs` (adversitydotdev/ogrl-rs#18), plus SSP `control-origination` export fixes (adversitydotdev/ogrl-rs#20). A breaking rename to perspective-neutral values (`self | shared | inherited | downstream`) is parked in adversitydotdev/ogrl-rfcs#20. Introducing a fifth carved-out state, or letting a program specify `in_scope_responsibilities`, remains future work if practitioners still need it after those guardrails ship.
 4. **Fragment syntax for requirement parts:** URI fragments (`requirement--…-ac-2#a`) keep part identifiers concise and local, at the trade-off that references are not always bare object IDs. Promoting every part to a top-level ID would normalize reference syntax while multiplying object counts.
 5. **Storage of generated NIST YAML:** Committing thousands of generated NIST requirement files directly into the OGRL repository keeps the library completely self-contained, whereas generating them on demand from a pinned `oscal-content` submodule or tarball keeps Git history leaner. The object schema is identical either way.
 6. **`program` as a standalone type:** Separating `program` from `system` allows a single system to pursue multiple concurrent or historical baselines cleanly. Folding `baseline_ref` onto `system` would shrink the schema by one type at the cost of awkward multi-framework modeling.
