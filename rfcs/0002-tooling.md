@@ -14,6 +14,7 @@
 
 - §9: Document SSP `control-origination` mapping for organization-authored implementations; provider-bundle import mapping in §7 is unchanged.
 - §8, §8.1: Document the `{type}/{remainder}.body` beside-file convention for portable policy and procedure bytes and store-URI retention on export.
+- §7: Align provider-row `subservice` with [RFC 0001 §7.11](0001-object-model.md#711-implementation); add `provider` vs `subservice` examples; document combining bundles (full-remainder paths and dedupe by `id`).
 
 ### 0.1.1 (2026-11-21)
 
@@ -193,9 +194,34 @@ Providers mint IDs under their own domain prefix (never in the reserved standard
 | `responsibility` | Meaning for the importing organization |
 |---|---|
 | `provider` | Fully inherited from the vendor. Unexpired evidence attached to the row (such as the vendor's SOC 2 or FedRAMP report) satisfies unfulfilled library tests. |
-| `subservice` | Same as `provider`, with `subservice_ref` naming the underlying subservice party. |
+| `subservice` | Inherited from a third-party subservice party the vendor relies on. The row must name that party in `subservice_ref` (see [RFC 0001 §7.11](0001-object-model.md#711-implementation)). Unexpired evidence on the row satisfies unfulfilled library tests the same way as `provider`. |
 | `shared` | Split responsibility: `narrative` documents the vendor's half and `customer_responsibility` documents the customer's. The control remains a `gap` until the customer authors a system implementation. |
 | `customer` | The product can support the control, but implementation belongs entirely to the customer; the provider row alone never satisfies the control. |
+
+When authoring `origin: provider` rows, use `responsibility: provider` when the publishing vendor itself performs the control in its service. Use `responsibility: subservice` only when the vendor relies on a named third party to perform it, and set `subservice_ref` to that party (RFC 0001 governs the distinction; do not mark vendor-performed work as `subservice` merely to attach a party).
+
+**`provider` (vendor performs the control):**
+
+```yaml
+origin: provider
+responsibility: provider
+narrative: >
+  The IdP enforces password complexity and account lockout in every tenant.
+```
+
+**`subservice` (vendor relies on a third party):**
+
+```yaml
+origin: provider
+responsibility: subservice
+subservice_ref: party--com.example.hyperscaler
+narrative: >
+  Physical data-center access controls are inherited from the named hyperscaler.
+```
+
+**Combining bundles.** Authors who merge multiple provider bundles into one publication (for example, several components in one repository) should name object files with the full ID remainder so unrelated parties do not collide on disk: `party/com.example.yaml` for `party--com.example`, not shortened aliases such as `party/aws.yaml` when the object's ID is longer. The same `{type}/{remainder}.yaml` rule from RFC 0001 applies to every object type in the bundle.
+
+Import tools deduplicate objects by `id`, not by file path. Two files that carry the same `id` must describe the same object: identical canonical content is merged once; differing content under the same `id` is an error. A file name must never be treated as authority to overwrite an object with a different `id`. Platform import behavior for this rule is specified for [`ogrl-rs`](https://github.com/adversitydotdev/ogrl-rs/issues/16).
 
 Evidence shipped in a provider bundle uses `method: link` or `method: attestation` with a URI, digest, and `valid_until` matching the report's expiry (the artifact bytes remain with the provider). Any `test` in a provider bundle is descriptive only and carries no `run` block—a customer's harness never executes against a vendor's infrastructure.
 
