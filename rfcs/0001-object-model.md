@@ -13,6 +13,7 @@
 
 - Made `system.parties[].authorization.expires` optional (absent means no fixed expiry) and added optional `review_by` for the next mandatory authorization status re-check.
 - Defined authorization alerts in [Section 8](#8-computed-status) with the same 30-day horizon as exception and evidence alerts; alerts never change computed status.
+- §7.3: Add a non-normative pointer to the [ogrl-library](https://github.com/adversitydotdev/ogrl-library) OGRL-to-NIST family crosswalk and clarify that OGRL `ps` is physical security (NIST PE), not NIST PS.
 - §7.11: Add a CMMC, FedRAMP CRM, and SOC 2 callout mapping their responsibility wording to OGRL `responsibility` on `origin: organization` rows.
 - §13: Record the decision on open question 3 (`customer` / `subservice` remain `out-of-scope`; enum rename parked in adversitydotdev/ogrl-rfcs#20).
 
@@ -404,6 +405,8 @@ If any parameter referenced in a control's `statement` remains unset after resol
 | `bc` | Backup, disaster recovery, capacity |
 | `ps` | Physical security, facilities, media |
 | `pr` | Privacy: notice, consent, data subject rights, disclosure, PII quality |
+
+> **NIST family crosswalk.** OGRL standard families reuse some NIST SP 800-53 and SP 800-171 Rev 2 abbreviations with broader or different meanings. A non-normative OGRL-family → NIST-family table (derived from reviewed crosswalks in [`adversitydotdev/ogrl-library`](https://github.com/adversitydotdev/ogrl-library), with per-family mapping counts) is maintained in that repository's [README](https://github.com/adversitydotdev/ogrl-library#ogrl-to-nist-family-crosswalk). Note especially that OGRL `ps` is **physical** security (facilities, media) and maps to NIST **PE** (physical and environmental protection), not NIST **PS** (personnel security); workforce and personnel topics are typically in OGRL `hr`.
 
 Custom controls may use any of these family codes or define their own. The initial standard library targets 80–120 controls covering all five SOC 2 Trust Services Categories: Security, Availability, Confidentiality, Processing Integrity, and Privacy.
 
