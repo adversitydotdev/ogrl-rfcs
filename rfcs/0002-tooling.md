@@ -12,6 +12,7 @@
 
 ### Unreleased
 
+- §5: Report organization references to library IDs a revision renames (`replacements`, [RFC 0001 §6.5](0001-object-model.md#65-bundles)), and let an operator re-point them in a separate, recorded action.
 - §9: Document SSP `control-origination` mapping for organization-authored implementations; provider-bundle import mapping in §7 is unchanged.
 - §8, §8.1: Document the `{type}/{remainder}.body` beside-file convention for portable policy and procedure bytes and store-URI retention on export.
 - §7: Align provider-row `subservice` with [RFC 0001 §7.11](0001-object-model.md#711-implementation); add `provider` vs `subservice` examples; document combining bundles (full-remainder paths and dedupe by `id`).
@@ -96,6 +97,8 @@ A pull advances an organization's database to a chosen revision of the standard 
 **Atomicity and impact preview.** A pull is all-or-nothing: if interrupted before completion, the previous projection and pin remain intact.
 
 Organizations decide when to pull. Even though a pull never edits an organization object, it can change computed status because status is evaluated against the pinned library—for example, when a newer revision adds a required test, introduces a control parameter, updates a mapping, or drops a control from a baseline. Before committing the new pin, the pull job evaluates every program at the same evaluation date against both the old and new revisions, reporting every control or requirement whose status changed alongside any mapping reviews rendered stale ([Section 6](#6-mapping-reviews)). Operators can also run this diff as a dry run before pulling.
+
+**Renamed identifiers.** When the revision's manifest lists `replacements` ([RFC 0001 §6.5](0001-object-model.md#65-bundles)), the pull revokes each retired ID like any other ID the revision no longer has, so existing references still resolve. The impact report (and its dry run) additionally lists, for each replacement, every organization object that references the retired ID, as the object ID and a JSON pointer to each reference, including fragment forms such as `control--ogrl-ia-01#enrollment_window`. Because a pull never edits organization objects, re-pointing is a separate action: an operator applies one or more replacements, and the application writes a new revision of each affected organization object with each such reference rewritten to `replaced_by`, recording the operator as the writer. The pin keeps the revision's `replacements`, so the action remains available after the pull, and evaluating status at an earlier `at` still sees the references as they were.
 
 ## 6. Mapping reviews
 

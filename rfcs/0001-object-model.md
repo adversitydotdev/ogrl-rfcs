@@ -11,6 +11,7 @@
 
 ### 0.3.0 (unreleased)
 
+- §6.5: Library bundle manifests may list `replacements`, recording IDs the library renamed so consumers can re-point their own references (see [RFC 0002 §5](0002-tooling.md#5-library-pull)).
 - Made `system.parties[].authorization.expires` optional (absent means no fixed expiry) and added optional `review_by` for the next mandatory authorization status re-check.
 - Defined authorization alerts in [Section 8](#8-computed-status) with the same 30-day horizon as exception and evidence alerts; alerts never change computed status.
 - §6.2, §7.11: Document the `description` convention for tying `external_references` on `implementation` objects to the claim each citation supports (`supports:` / `provenance:` prefixes).
@@ -217,6 +218,27 @@ objects:
 ```
 
 When storing one object per file, the conventional path is `{type}/{remainder}.yaml` (so `control--ogrl-ac-01` lives at `control/ogrl-ac-01.yaml`). This layout is a convention rather than a requirement: the `id` inside the file is normative, and an object remains valid regardless of where it is stored.
+
+**Replaced identifiers.** IDs are stable, but a library occasionally renames one—for example, when its standard controls adopted the family codes of [Section 6.3](#63-identifiers) and `control--ogrl-ia-01` became `control--ogrl-ac-05`. The library manifest records each rename in an optional `replacements` list so consumers holding references to the old ID can find its successor:
+
+```yaml
+type: bundle
+id: bundle--ogrl-library
+spec_version: 0.2.0
+version: 0.5.3
+replacements:
+  - id: control--ogrl-ia-01
+    replaced_by: control--ogrl-ac-05
+    since: 0.5.0
+  - id: test--ogrl-ia-01-mfa-enforcement
+    replaced_by: test--ogrl-ac-05-mfa-enforcement
+    since: 0.5.0
+```
+
+- `id` is the retired ID and must not appear in the bundle. `replaced_by` names an object of the same type that the bundle contains. `since` is the bundle `version` that first omitted `id`.
+- The list is cumulative: a publisher keeps every entry, so a consumer that skips releases still learns every rename. When a successor is itself renamed, the publisher re-points the earlier entry at the newest ID rather than chaining entries.
+- A rename carries the same obligation or practice under a new ID. A publisher retiring an upstream obligation uses `withdrawn` ([Section 7.2](#72-requirement)); one removing an ID with no successor drops it and lists no replacement.
+- Only a library manifest carries `replacements`. It is manifest metadata, not a graph object, and status computation ignores it.
 
 ## 7. Types
 
